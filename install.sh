@@ -17,14 +17,18 @@ case "$(uname -m)" in
   *) echo "cmdaim: unsupported CPU '$(uname -m)'" >&2; exit 1 ;;
 esac
 
+if command -v curl >/dev/null 2>&1; then dl() { curl -fsSL "$1" -o "$2"; }
+elif command -v wget >/dev/null 2>&1; then dl() { wget -qO "$2" "$1"; }
+else echo "cmdaim: need curl or wget" >&2; exit 1; fi
+
 asset="cmdaim_${os}_${arch}.tar.gz"
 base="https://github.com/$REPO/releases/latest/download"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 echo "  > downloading $asset"
-curl -fsSL "$base/$asset" -o "$tmp/$asset"
-curl -fsSL "$base/checksums.txt" -o "$tmp/checksums.txt"
+dl "$base/$asset" "$tmp/$asset"
+dl "$base/checksums.txt" "$tmp/checksums.txt"
 
 want=$(grep " $asset\$" "$tmp/checksums.txt" | cut -d' ' -f1)
 if command -v sha256sum >/dev/null 2>&1; then got=$(sha256sum "$tmp/$asset" | cut -d' ' -f1)
